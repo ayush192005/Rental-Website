@@ -1,92 +1,97 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import api from "../services/api";
 import PropertyCard from "../components/PropertyCard";
 import ProductDetails from "../components/ProductDetails";
+import {
+  CATEGORY_FILTERS,
+  matchesCategory,
+  toProductList,
+} from "../utils/category";
 
 const Home = ({ token, darkMode }) => {
   const [products, setProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [myBookings, setMyBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const searchRef = useRef(null);
 
-  const categoriesList = [
-    { id: "all", name: "All Catalog" },
-    { id: "furniture", name: "Furniture" },
-    { id: "appliance", name: "Appliances" },
-    { id: "bed", name: "Beds" },
-    { id: "sofa", name: "Sofas" },
-    { id: "table", name: "Tables" },
-    { id: "fridge", name: "Fridges" },
-    { id: "washing machine", name: "Washers" },
-    { id: "tv", name: "Smart TVs" },
-  ];
-
-  // Robust filter and search logic
-  const applyFilters = useCallback((catId, query, allProducts) => {
-    let temp = [...allProducts];
-
-    // 1. Category Filter
-    if (catId !== "all") {
-      temp = temp.filter((p) => {
-        const prodCat = (p.category || "").toLowerCase().trim();
-        if (catId === "furniture") {
-          return ["furniture", "bed", "sofa", "table"].includes(prodCat);
-        }
-        if (catId === "appliance") {
-          return ["appliance", "fridge", "washing machine", "tv"].includes(
-            prodCat,
-          );
-        }
-        return prodCat === catId.toLowerCase().trim();
-      });
-    }
-
-    // 2. Search Query Filter (Works across title, description, location, category)
-    if (query && query.trim() !== "") {
-      const q = query.toLowerCase().trim();
-      temp = temp.filter(
-        (p) =>
-          (p.title || "").toLowerCase().includes(q) ||
-          (p.description || "").toLowerCase().includes(q) ||
-          (p.location || "").toLowerCase().includes(q) ||
-          (p.category || "").toLowerCase().includes(q),
-      );
-    }
-
-    setFilteredProducts(temp);
-  }, []);
-
+  // Load all products (and my bookings) - products are NEVER hidden because of a bookings error
   useEffect(() => {
+    let cancelled = false;
+
     const fetchAll = async () => {
       try {
         const res = await api.get("/api/properties");
-        setProducts(res.data);
-        applyFilters(selectedCategory, searchQuery, res.data);
+        if (cancelled) return;
+        setProducts(toProductList(res.data));
+        setError("");
+      } catch (err) {
+        console.error("Fetch error", err);
+        if (!cancelled) {
+          setError(
+            "Could not load the catalog. The server may still be waking up - please try again.",
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
 
-        if (token) {
+      if (token) {
+        try {
           const bRes = await api.get("/api/bookings/my-bookings", {
             headers: { Authorization: `Bearer ${token}` },
           });
-          setMyBookings(bRes.data);
+          if (!cancelled) setMyBookings(Array.isArray(bRes.data) ? bRes.data : []);
+        } catch (err) {
+          console.error("Bookings fetch error", err);
         }
-      } catch (err) {
-        console.error("Fetch error", err);
-      } finally {
-        setLoading(false);
       }
     };
-    fetchAll();
-  }, [token, applyFilters]);
 
-  // Trigger filters whenever category or search query changes
-  useEffect(() => {
-    if (products.length > 0) {
-      applyFilters(selectedCategory, searchQuery, products);
-    }
-  }, [selectedCategory, searchQuery, products, applyFilters]);
+    fetchAll();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, reloadKey]);
+
+  const retry = () => {
+    setLoading(true);
+    setError("");
+    setReloadKey((k) => k + 1);
+  };
+
+  // Category + search filter, recalculated on every change (no stale state)
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      if (!matchesCategory(p, selectedCategory)) return false;
+      if (!q) return true;
+      return [p.title, p.description, p.location, p.category].some((v) =>
+        String(v || "").toLowerCase().includes(q),
+      );
+    });
+  }, [products, selectedCategory, searchQuery]);
+
+  // How many items each filter chip has
+  const counts = useMemo(() => {
+    const result = {};
+    CATEGORY_FILTERS.forEach((c) => {
+      result[c.id] = products.filter((p) => matchesCategory(p, c.id)).length;
+    });
+    return result;
+  }, [products]);
+
+  const activeCategory =
+    CATEGORY_FILTERS.find((c) => c.id === selectedCategory) || CATEGORY_FILTERS[0];
+
+  const clearFilters = () => {
+    setSelectedCategory("all");
+    setSearchQuery("");
+  };
 
   const bg = darkMode ? "#121212" : "#FDFBF7";
   const textColor = darkMode ? "#F5F5F5" : "#111111";
@@ -96,135 +101,61 @@ const Home = ({ token, darkMode }) => {
 
   if (loading)
     return (
-      <div style={{ textAlign: "center", padding: "100px", color: textColor }}>
+      <div className="re-loading" style={{ color: textColor, backgroundColor: bg, flex: 1 }}>
         Loading catalog...
       </div>
     );
 
   return (
-    <div
-      style={{
-        backgroundColor: bg,
-        minHeight: "100vh",
-        fontFamily: "'Inter', sans-serif",
-        color: textColor,
-      }}
-    >
+    <div className="re-page" style={{ backgroundColor: bg, color: textColor }}>
       {/* HERO SECTION */}
-      <section
-        style={{
-          background: "#111111",
-          color: "#FFFFFF",
-          padding: "60px 20px",
-          textAlign: "center",
-          borderRadius: "0 0 30px 30px",
-        }}
-      >
-        <h1
-          style={{ fontSize: "36px", fontWeight: "800", marginBottom: "10px" }}
-        >
-          Furniture and Appliance Rental
-        </h1>
-        <p style={{ color: "#AAAAAA", marginBottom: "30px", fontSize: "15px" }}>
-          Flexible monthly subscriptions for smart urban living.
-        </p>
-        <div
-          style={{
-            display: "flex",
-            background: "#FFFFFF",
-            padding: "8px 16px",
-            borderRadius: "14px",
-            maxWidth: "520px",
-            margin: "0 auto",
-            alignItems: "center",
+      <section className="re-hero">
+        <h1>Furniture and Appliance Rental</h1>
+        <p>Flexible monthly subscriptions for smart urban living.</p>
+        <form
+          className="re-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            searchRef.current?.blur();
           }}
         >
           <input
-            type="text"
+            ref={searchRef}
+            type="search"
             placeholder="Search products by title, category, city..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              border: "none",
-              width: "100%",
-              outline: "none",
-              fontSize: "14px",
-              color: "#111",
-              background: "transparent",
-            }}
           />
-          <button
-            onClick={() =>
-              applyFilters(selectedCategory, searchQuery, products)
-            }
-            style={{
-              background: "#F2542D",
-              color: "#FFF",
-              border: "none",
-              padding: "10px 20px",
-              borderRadius: "10px",
-              cursor: "pointer",
-              fontWeight: "600",
-              fontSize: "13px",
-            }}
-          >
-            Search
-          </button>
-        </div>
+          <button type="submit">Search</button>
+        </form>
       </section>
 
       {/* ACTIVE BOOKINGS PREVIEW */}
       {token && myBookings.length > 0 && (
-        <div
-          style={{
-            maxWidth: "1100px",
-            margin: "30px auto 0 auto",
-            padding: "0 20px",
-          }}
-        >
+        <div className="re-container" style={{ marginTop: "30px" }}>
           <div
-            style={{
-              background: cardBg,
-              padding: "20px",
-              borderRadius: "16px",
-              border: `1px solid ${border}`,
-            }}
+            className="re-bookings-preview"
+            style={{ background: cardBg, borderColor: border }}
           >
-            <h3
-              style={{
-                margin: "0 0 14px 0",
-                fontSize: "16px",
-                fontWeight: "700",
-              }}
-            >
+            <h3 style={{ margin: "0 0 14px 0", fontSize: "16px", fontWeight: "700" }}>
               Active Rental Subscriptions ({myBookings.length})
             </h3>
-            <div style={{ display: "flex", gap: "14px", overflowX: "auto" }}>
+            <div className="re-bookings-scroll">
               {myBookings.map((b) => (
                 <div
                   key={b._id}
                   style={{
-                    minWidth: "220px",
                     background: darkMode ? "#2A2A2A" : "#FAFAFA",
                     border: `1px solid ${border}`,
                     padding: "12px",
                     borderRadius: "10px",
                   }}
                 >
-                  <h4
-                    style={{
-                      margin: "0 0 4px 0",
-                      fontSize: "13px",
-                      fontWeight: "600",
-                    }}
-                  >
+                  <h4 style={{ margin: "0 0 4px 0", fontSize: "13px", fontWeight: "600" }}>
                     {b.property?.title || "Rented Product"}
                   </h4>
-                  <p
-                    style={{ margin: 0, fontSize: "12px", color: subTextColor }}
-                  >
-                    Tenure: {b.selectedTenure || 6} Months (INR{" "}
-                    {b.property?.price}/mo)
+                  <p style={{ margin: 0, fontSize: "12px", color: subTextColor }}>
+                    Tenure: {b.selectedTenure || 6} Months (INR {b.property?.price}/mo)
                   </p>
                 </div>
               ))}
@@ -234,98 +165,72 @@ const Home = ({ token, darkMode }) => {
       )}
 
       {/* CATEGORY SELECTOR */}
-      <section
-        style={{ maxWidth: "1100px", margin: "40px auto", padding: "0 20px" }}
-      >
-        <h2
-          style={{ fontSize: "22px", fontWeight: "800", marginBottom: "16px" }}
-        >
-          Filter Catalog
-        </h2>
-        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          {categoriesList.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              style={{
-                background:
-                  selectedCategory === cat.id
-                    ? "#F2542D"
-                    : darkMode
-                      ? "#2A2A2A"
-                      : "#EEEEEE",
-                color: selectedCategory === cat.id ? "#FFFFFF" : textColor,
-                padding: "10px 20px",
-                borderRadius: "20px",
-                border: "none",
-                fontWeight: "600",
-                fontSize: "13px",
-                cursor: "pointer",
-                transition: "all 0.2s",
-              }}
-            >
-              {cat.name}
-            </button>
-          ))}
+      <section className="re-container re-section">
+        <h2 className="re-h2">Filter Catalog</h2>
+        <div className="re-chips">
+          {CATEGORY_FILTERS.map((cat) => {
+            const active = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                className={`re-chip${active ? " re-chip--active" : ""}`}
+                onClick={() => setSelectedCategory(cat.id)}
+                aria-pressed={active}
+                style={{
+                  background: active ? "#F2542D" : darkMode ? "#2A2A2A" : "#EEEEEE",
+                  color: active ? "#FFFFFF" : textColor,
+                }}
+              >
+                {cat.name}
+                <span className="re-chip-count">{counts[cat.id] ?? 0}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
       {/* PRODUCTS DISPLAY GRID */}
-      <section
-        style={{
-          maxWidth: "1100px",
-          margin: "40px auto 60px auto",
-          padding: "0 20px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "20px",
-          }}
-        >
-          <h2 style={{ fontSize: "20px", fontWeight: "700" }}>
+      <section className="re-container re-section re-section--last">
+        <div className="re-results-head">
+          <h2>
             {selectedCategory === "all"
               ? "All Catalog Products"
-              : `${selectedCategory.toUpperCase()} Section`}
+              : `${activeCategory.name} Section`}
           </h2>
           <span style={{ fontSize: "13px", color: subTextColor }}>
             Found {filteredProducts.length} items
           </span>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "24px",
-            justifyContent: "center",
-          }}
-        >
+        <div className="re-grid">
           {filteredProducts.length > 0 ? (
             filteredProducts.map((p) => (
               <PropertyCard
                 key={p._id}
                 property={p}
-                onSelectProduct={(p) => setSelectedProduct(p)}
+                onSelectProduct={(item) => setSelectedProduct(item)}
                 darkMode={darkMode}
               />
             ))
           ) : (
             <div
-              style={{
-                padding: "60px",
-                textAlign: "center",
-                color: subTextColor,
-                background: cardBg,
-                borderRadius: "16px",
-                border: `1px solid ${border}`,
-                width: "100%",
-              }}
+              className="re-state"
+              style={{ color: subTextColor, background: cardBg, borderColor: border }}
             >
-              No items found matching your search or filter.
+              {error ? (
+                <>
+                  <p>{error}</p>
+                  <button type="button" onClick={retry}>Try again</button>
+                </>
+              ) : products.length === 0 ? (
+                <p style={{ margin: 0 }}>No products are listed in the catalog yet.</p>
+              ) : (
+                <>
+                  <p>No items found matching your search or filter.</p>
+                  <button type="button" onClick={clearFilters}>Show all items</button>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -338,19 +243,6 @@ const Home = ({ token, darkMode }) => {
           darkMode={darkMode}
         />
       )}
-
-      <footer
-        style={{
-          background: darkMode ? "#1A1A1A" : "#111111",
-          color: "#888888",
-          padding: "40px 20px",
-          textAlign: "center",
-          fontSize: "12px",
-        }}
-      >
-        RentEase Furniture and Appliance Rental Platform. Project Submission
-        Build.
-      </footer>
     </div>
   );
 };

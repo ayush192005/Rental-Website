@@ -60,25 +60,15 @@ const PropertyCard = ({ property = {}, onSelectProduct }) => {
   return (
     <div
       onClick={() => onSelectProduct && onSelectProduct(property)}
-      style={{
-        border: '1px solid #e0e0e0',
-        padding: '16px',
-        borderRadius: '12px',
-        width: '260px',
-        backgroundColor: '#FFFFFF',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-        cursor: 'pointer',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+      className="re-card"
     >
       {/* Image */}
-      <div style={{ width: '100%', height: '140px', borderRadius: '8px', overflow: 'hidden', marginBottom: '12px' }}>
+      <div className="re-card-img">
         <img
           src={image || getPlaceholderImage(property)}
           alt={title || 'Property'}
+          loading="lazy"
           onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = getPlaceholderImage(property); }}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
         />
       </div>
 
@@ -128,13 +118,6 @@ const PropertyCard = ({ property = {}, onSelectProduct }) => {
           value={tenure}
           onChange={(e) => setTenure(Number(e.target.value))}
           onClick={(e) => e.stopPropagation()} // Prevent card click when choosing options
-          style={{
-            width: '100%',
-            padding: '8px',
-            borderRadius: '6px',
-            border: '1px solid #ccc',
-            fontSize: '12px',
-          }}
         >
           <option value={3}>3 Months (+20%)</option>
           <option value={6}>6 Months (Standard)</option>
@@ -145,18 +128,7 @@ const PropertyCard = ({ property = {}, onSelectProduct }) => {
       {/* Book Button */}
       <button
         onClick={handleQuickRent}
-        style={{
-          width: '100%',
-          padding: '10px',
-          backgroundColor: '#111',
-          color: '#fff',
-          border: 'none',
-          borderRadius: '6px',
-          fontSize: '13px',
-          fontWeight: '600',
-          cursor: 'pointer',
-          marginTop: 'auto',
-        }}
+        className="re-card-btn"
       >
         Rent Now
       </button>

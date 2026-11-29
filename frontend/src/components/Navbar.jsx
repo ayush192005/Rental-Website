@@ -1,106 +1,112 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 
 const Navbar = ({ token, onLogout, user, onOpenAddModal, darkMode, onToggleTheme }) => {
+    const [menuOpen, setMenuOpen] = useState(false);
+
     const bg = darkMode ? '#1E1E1E' : '#FFFFFF';
     const text = darkMode ? '#F5F5F5' : '#111111';
     const border = darkMode ? '#333333' : '#EAEAEA';
 
+    const closeMenu = () => setMenuOpen(false);
+
+    // Close the mobile menu with the Escape key
+    useEffect(() => {
+        if (!menuOpen) return undefined;
+        const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [menuOpen]);
+
     return (
-        <header style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '16px 40px',
-            backgroundColor: bg,
-            color: text,
-            borderBottom: `1px solid ${border}`,
-            fontFamily: "'Inter', sans-serif",
-            position: 'sticky',
-            top: 0,
-            zIndex: 100
-        }}>
-            <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '50%',
-                    background: '#F2542D',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#FFF',
-                    fontWeight: 'bold'
-                }}>
-                    R
-                </div>
-                <span style={{ fontSize: '22px', fontWeight: '800', color: text }}>RentEase</span>
-            </Link>
+        <>
+            <header
+                className="re-header"
+                style={{ backgroundColor: bg, color: text, borderColor: border }}
+            >
+                <Link to="/" className="re-brand" onClick={closeMenu}>
+                    <div className="re-logo">R</div>
+                    <span className="re-brand-name" style={{ color: text }}>RentEase</span>
+                </Link>
 
-            <nav style={{ display: 'flex', gap: '28px', fontSize: '14px', fontWeight: '500' }}>
-                <Link to="/" style={{ textDecoration: 'none', color: text }}>All Catalog</Link>
-                <Link to="/furniture" style={{ textDecoration: 'none', color: text }}>Furniture</Link>
-                <Link to="/appliances" style={{ textDecoration: 'none', color: text }}>Appliances</Link>
-                {token && <Link to="/my-bookings" style={{ textDecoration: 'none', color: text }}>My Bookings</Link>}
-            </nav>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                {/* Hamburger button - visible only on small screens */}
                 <button
-                    onClick={onToggleTheme}
-                    style={{
-                        padding: '6px 14px',
-                        borderRadius: '16px',
-                        border: `1px solid ${border}`,
-                        background: darkMode ? '#333333' : '#F0F0F0',
-                        color: text,
-                        cursor: 'pointer',
-                        fontSize: '12px',
-                        fontWeight: '600'
-                    }}
+                    type="button"
+                    className={`re-burger${menuOpen ? ' re-burger--open' : ''}`}
+                    style={{ borderColor: border }}
+                    aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                    aria-expanded={menuOpen}
+                    aria-controls="re-menu"
+                    onClick={() => setMenuOpen((open) => !open)}
                 >
-                    {darkMode ? 'Light Mode' : 'Dark Mode'}
+                    <span />
+                    <span />
+                    <span />
                 </button>
 
-                {token ? (
-                    <>
+                <div
+                    id="re-menu"
+                    className={`re-menu${menuOpen ? ' re-menu--open' : ''}`}
+                    style={{ backgroundColor: bg, borderColor: border }}
+                >
+                    <nav className="re-nav">
+                        <NavLink to="/" end onClick={closeMenu}>All Catalog</NavLink>
+                        <NavLink to="/furniture" onClick={closeMenu}>Furniture</NavLink>
+                        <NavLink to="/appliances" onClick={closeMenu}>Appliances</NavLink>
+                        {token && <NavLink to="/my-bookings" onClick={closeMenu}>My Bookings</NavLink>}
+                    </nav>
+
+                    <div className="re-actions">
                         <button
-                            onClick={onOpenAddModal}
+                            type="button"
+                            className="re-pill re-pill--theme"
+                            onClick={onToggleTheme}
                             style={{
-                                padding: '8px 18px',
-                                borderRadius: '20px',
-                                border: 'none',
-                                background: '#F2542D',
-                                color: '#FFFFFF',
-                                cursor: 'pointer',
-                                fontSize: '13px',
-                                fontWeight: '600'
+                                borderColor: border,
+                                background: darkMode ? '#333333' : '#F0F0F0',
+                                color: text
                             }}
                         >
-                            + List Product
+                            {darkMode ? 'Light Mode' : 'Dark Mode'}
                         </button>
-                        <span style={{ fontSize: '13px', color: darkMode ? '#AAA' : '#666' }}>
-                            Hi, <strong>{user?.name || 'User'}</strong>
-                        </span>
-                        <button
-                            onClick={onLogout}
-                            style={{
-                                padding: '6px 14px',
-                                borderRadius: '16px',
-                                border: `1px solid ${border}`,
-                                background: darkMode ? '#2A2A2A' : '#FAFAFA',
-                                color: text,
-                                cursor: 'pointer',
-                                fontSize: '12px'
-                            }}
-                        >
-                            Logout
-                        </button>
-                    </>
-                ) : (
-                    <span style={{ fontSize: '13px', color: darkMode ? '#AAA' : '#777' }}>Sign in to rent</span>
-                )}
-            </div>
-        </header>
+
+                        {token ? (
+                            <>
+                                <button
+                                    type="button"
+                                    className="re-btn-list"
+                                    onClick={() => { closeMenu(); onOpenAddModal(); }}
+                                >
+                                    + List Product
+                                </button>
+                                <span className="re-hi" style={{ color: darkMode ? '#AAA' : '#666' }}>
+                                    Hi, <strong>{user?.name || 'User'}</strong>
+                                </span>
+                                <button
+                                    type="button"
+                                    className="re-pill"
+                                    onClick={onLogout}
+                                    style={{
+                                        borderColor: border,
+                                        background: darkMode ? '#2A2A2A' : '#FAFAFA',
+                                        color: text
+                                    }}
+                                >
+                                    Logout
+                                </button>
+                            </>
+                        ) : (
+                            <span className="re-hi" style={{ color: darkMode ? '#AAA' : '#777' }}>
+                                Sign in to rent
+                            </span>
+                        )}
+                    </div>
+                </div>
+            </header>
+
+            {/* Tap outside the open menu to close it (phones/tablets only) */}
+            {menuOpen && <div className="re-backdrop" onClick={closeMenu} aria-hidden="true" />}
+        </>
     );
 };
 
