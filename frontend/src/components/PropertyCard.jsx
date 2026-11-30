@@ -19,15 +19,15 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
   const [tenure, setTenure] = useState(6);
   const navigate = useNavigate();
 
-  // Dynamic Theme Colors
+  // Dynamic theme colors
   const bg = darkMode ? '#1E1E1E' : '#FFFFFF';
   const textColor = darkMode ? '#FFFFFF' : '#111111';
   const subTextColor = darkMode ? '#AAAAAA' : '#666666';
   const border = darkMode ? '#333333' : '#E0E0E0';
   const inputBg = darkMode ? '#2A2A2A' : '#FFFFFF';
 
-  // Calculate Monthly Rent
-  const basePrice = price || 500;
+  // Calculate monthly rent
+  const basePrice = Number(price) || 500;
 
   const calculateMonthlyRent = () => {
     if (tenure === 3) return Math.round(basePrice * 1.2);
@@ -37,14 +37,18 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
 
   const currentMonthlyRent = calculateMonthlyRent();
 
-  // Handle Quick Rent
+  // Handle quick rent
   const handleQuickRent = async (e) => {
     e.stopPropagation();
 
     try {
       const token = localStorage.getItem('token');
 
-      if (!token) return alert('Please login first!');
+      if (!token) {
+        alert('Please login first!');
+        navigate('/login');
+        return;
+      }
 
       await api.post(
         '/api/bookings/book',
@@ -64,7 +68,6 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
       navigate('/my-bookings', {
         state: { justBooked: title },
       });
-
     } catch (error) {
       console.error('Rental error:', error);
 
@@ -79,7 +82,7 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
 
   return (
     <div
-      onClick={() => onSelectProduct && onSelectProduct(property)}
+      onClick={() => onSelectProduct?.(property)}
       style={{
         border: `1px solid ${border}`,
         padding: '16px',
@@ -88,15 +91,14 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
         backgroundColor: bg,
         color: textColor,
         boxShadow: darkMode
-          ? '0 2px 8px rgba(0,0,0,0.4)'
+          ? '0 2px 8px rgba(0,0,0,0.3)'
           : '0 2px 8px rgba(0,0,0,0.1)',
         cursor: 'pointer',
         display: 'flex',
         flexDirection: 'column',
-        transition: 'background 0.3s, color 0.3s',
       }}
     >
-      {/* Product Image */}
+      {/* Image */}
       <div
         style={{
           width: '100%',
@@ -121,7 +123,7 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
         />
       </div>
 
-      {/* Category Tag */}
+      {/* Category */}
       {category && (
         <div>
           <span
@@ -149,7 +151,7 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
           color: textColor,
         }}
       >
-        {title}
+        {title || 'Untitled Property'}
       </h3>
 
       {/* Location / Description */}
@@ -160,35 +162,35 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
           margin: '4px 0',
         }}
       >
-        {location || description}
+        {location || description || 'Location not specified'}
       </p>
 
-      {/* Dynamic Price */}
+      {/* Monthly rent */}
       <p
         style={{
           fontSize: '15px',
           fontWeight: '700',
           color: textColor,
-          margin: '8px 0 2px 0',
+          margin: '8px 0 2px',
         }}
       >
         ₹{currentMonthlyRent} / mo
       </p>
 
-      {/* Security Deposit */}
-      {securityDeposit && (
+      {/* Security deposit */}
+      {securityDeposit != null && (
         <p
           style={{
             fontSize: '11px',
             color: subTextColor,
-            margin: '0 0 12px 0',
+            margin: '0 0 12px',
           }}
         >
           ₹{securityDeposit} security deposit
         </p>
       )}
 
-      {/* Tenure Dropdown */}
+      {/* Tenure dropdown */}
       <div style={{ marginBottom: '12px' }}>
         <label
           style={{
@@ -210,11 +212,10 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
             padding: '8px',
             borderRadius: '6px',
             border: `1px solid ${border}`,
+            fontSize: '12px',
             backgroundColor: inputBg,
             color: textColor,
-            fontSize: '12px',
             cursor: 'pointer',
-            colorScheme: darkMode ? 'dark' : 'light',
           }}
         >
           <option value={3}>3 Months (+20%)</option>
@@ -223,14 +224,14 @@ const PropertyCard = ({ property = {}, onSelectProduct, darkMode }) => {
         </select>
       </div>
 
-      {/* Rent Now Button */}
+      {/* Rent Now */}
       <button
         onClick={handleQuickRent}
         style={{
           width: '100%',
           padding: '10px',
-          backgroundColor: darkMode ? '#F2542D' : '#111111',
-          color: '#FFFFFF',
+          backgroundColor: darkMode ? '#FFFFFF' : '#111111',
+          color: darkMode ? '#111111' : '#FFFFFF',
           border: 'none',
           borderRadius: '6px',
           fontSize: '13px',

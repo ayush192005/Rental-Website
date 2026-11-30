@@ -55,7 +55,7 @@ const MyBookings = ({ darkMode = false }) => {
 
   if (loading) {
     return (
-      <div style={{ textAlign: "center", padding: "100px", color: textColor }}>
+      <div className="re-loading" style={{ color: textColor, backgroundColor: bg, flex: 1 }}>
         Loading your bookings...
       </div>
     );
@@ -63,20 +63,14 @@ const MyBookings = ({ darkMode = false }) => {
 
   return (
     <div
+      className="re-page"
       style={{
         backgroundColor: bg,
-        minHeight: "100vh",
         fontFamily: "'Inter', sans-serif",
         color: textColor,
       }}
     >
-      <div
-        style={{
-          maxWidth: "900px",
-          margin: "0 auto",
-          padding: "40px 20px 60px 20px",
-        }}
-      >
+      <div className="re-bk-wrap">
         {justBooked && (
           <div
             style={{
@@ -94,14 +88,7 @@ const MyBookings = ({ darkMode = false }) => {
           </div>
         )}
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "20px",
-          }}
-        >
+        <div className="re-bk-head">
           <h2 style={{ fontSize: "24px", fontWeight: "800", margin: 0 }}>
             My Bookings
           </h2>
@@ -164,14 +151,10 @@ const MyBookings = ({ darkMode = false }) => {
               return (
                 <div
                   key={b._id}
+                  className="re-bk-card"
                   style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: "18px",
                     background: cardBg,
                     border: isNew ? "2px solid #F2542D" : `1px solid ${border}`,
-                    borderRadius: "16px",
-                    padding: "16px",
                   }}
                 >
                   <img
@@ -180,22 +163,10 @@ const MyBookings = ({ darkMode = false }) => {
                       "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=300"
                     }
                     alt={p.title || "Rented product"}
-                    style={{
-                      width: "140px",
-                      height: "110px",
-                      objectFit: "cover",
-                      borderRadius: "12px",
-                    }}
+                    className="re-bk-img"
                   />
-                  <div style={{ flex: 1, minWidth: "220px" }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: "10px",
-                        alignItems: "flex-start",
-                      }}
-                    >
+                  <div className="re-bk-body">
+                    <div className="re-bk-top">
                       <div>
                         <span
                           style={{
@@ -257,14 +228,8 @@ const MyBookings = ({ darkMode = false }) => {
                     </div>
 
                     <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: "24px",
-                        marginTop: "14px",
-                        paddingTop: "12px",
-                        borderTop: `1px solid ${border}`,
-                      }}
+                      className="re-bk-stats"
+                      style={{ borderColor: border }}
                     >
                       <div>
                         <span

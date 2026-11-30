@@ -52,9 +52,12 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
       if (onClose) onClose();
       if (onPropertyAdded) onPropertyAdded();
 
-    // eslint-disable-next-line no-unused-vars
     } catch (err) {
-      alert("Failed to add product. Please ensure you are logged in.");
+      console.error("Add property error:", err);
+      alert(
+        err.response?.data?.message ||
+        "Failed to add product. Please ensure you are logged in."
+      );
     } finally {
       setLoading(false);
     }
@@ -81,21 +84,11 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
 
   return (
     <div
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: "rgba(0,0,0,0.6)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1000,
-        fontFamily: "'Inter', sans-serif",
-      }}
+      className="re-overlay"
+      style={{ fontFamily: "'Inter', sans-serif" }}
     >
       <div
+        className="re-modal re-modal--narrow"
         style={{
           background: bg,
           color: textColor,
@@ -108,23 +101,17 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
           boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
           border: `1px solid ${border}`,
           position: "relative",
+          boxSizing: "border-box",
         }}
       >
         <button
           type="button"
           onClick={onClose}
+          aria-label="Close"
+          className="re-modal-close"
           style={{
-            position: "absolute",
-            top: "16px",
-            right: "16px",
-            border: "none",
             background: darkMode ? "#333" : "#F0F0F0",
             color: textColor,
-            borderRadius: "50%",
-            width: "28px",
-            height: "28px",
-            cursor: "pointer",
-            fontWeight: "bold",
           }}
         >
           X
@@ -181,7 +168,7 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
             <option value="tv">Smart TVs</option>
           </select>
 
-          <div style={{ display: "flex", gap: "10px" }}>
+          <div className="re-field-row">
             <input
               placeholder="Monthly Rent (₹)"
               type="number"

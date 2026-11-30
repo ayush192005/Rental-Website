@@ -23,23 +23,8 @@ const RegisterForm = ({ onSwitchToLogin }) => {
     };
 
     return (
-        <div style={{
-            minHeight: '85vh',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: '#F7F5F0',
-            fontFamily: "'Inter', sans-serif"
-        }}>
-            <div style={{
-                background: '#FFFFFF',
-                borderRadius: '24px',
-                padding: '40px 36px',
-                width: '100%',
-                maxWidth: '400px',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.04)',
-                textAlign: 'center'
-            }}>
+        <div className="re-auth" style={{ fontFamily: "'Inter', sans-serif" }}>
+            <div className="re-auth-card">
                 <h2 style={{ fontSize: '24px', fontWeight: '700', margin: '0 0 6px 0', color: '#111' }}>Create Account</h2>
                 <p style={{ fontSize: '13px', color: '#888', margin: '0 0 24px 0' }}>Join RentEase for flexible monthly rentals</p>
 

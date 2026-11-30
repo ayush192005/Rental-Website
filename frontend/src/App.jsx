@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
@@ -8,6 +8,7 @@ import LoginForm from './components/LoginForm';
 import RegisterForm from './components/RegisterForm';
 import AddPropertyForm from './components/AddPropertyForm';
 import MyBookings from './components/MyBookings';
+import Footer from './components/Footer';
 
 function App() {
   const [token, setToken] = useState(() => localStorage.getItem('token'));
@@ -31,7 +32,7 @@ function App() {
 
   return (
     <Router>
-      <div style={{ minHeight: '100vh', backgroundColor: bg, fontFamily: "'Inter', sans-serif", transition: 'background-color 0.3s' }}>
+      <div className="re-app" style={{ backgroundColor: bg, fontFamily: "'Inter', sans-serif", transition: 'background-color 0.3s' }}>
         <Navbar 
           token={token} 
           onLogout={handleLogout} 
@@ -41,6 +42,7 @@ function App() {
           onToggleTheme={handleToggleTheme}
         />
         
+        <main className="re-main">
         <Routes>
           {token ? (
             <>
@@ -58,6 +60,7 @@ function App() {
             } />
           )}
         </Routes>
+        </main>
 
         <AddPropertyForm 
           isOpen={isAddModalOpen} 
@@ -65,6 +68,8 @@ function App() {
           onPropertyAdded={() => window.location.reload()}
           darkMode={darkMode}
         />
+
+        <Footer token={token} darkMode={darkMode} />
       </div>
     </Router>
   );

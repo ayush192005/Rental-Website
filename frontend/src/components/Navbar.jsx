@@ -1,257 +1,219 @@
 
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 
-const Navbar = ({ token, onLogout, onOpenAddModal, darkMode, onToggleTheme }) => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const navigate = useNavigate();
+const Navbar = ({
+    token,
+    onLogout,
+    user,
+    onOpenAddModal,
+    darkMode,
+    onToggleTheme
+}) => {
+    const [menuOpen, setMenuOpen] = useState(false);
 
-  const textColor = darkMode ? '#F5F5F5' : '#111111';
-  const navBg = darkMode ? '#1E1E1E' : '#FFFFFF';
-  const border = darkMode ? '#333333' : '#EAEAEA';
+    const bg = darkMode ? '#1E1E1E' : '#FFFFFF';
+    const text = darkMode ? '#F5F5F5' : '#111111';
+    const border = darkMode ? '#333333' : '#EAEAEA';
 
-  const closeMenu = () => setIsMenuOpen(false);
+    const closeMenu = () => setMenuOpen(false);
 
-  const handleLogoutClick = () => {
-    closeMenu();
+    // Close mobile menu when Escape is pressed
+    useEffect(() => {
+        if (!menuOpen) return;
 
-    if (onLogout) {
-      onLogout();
-    } else {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/';
-    }
-  };
+        const handleEscape = (event) => {
+            if (event.key === 'Escape') {
+                closeMenu();
+            }
+        };
 
-  const linkStyle = {
-    textDecoration: 'none',
-    color: textColor,
-    fontSize: '14px',
-    fontWeight: '500',
-  };
+        window.addEventListener('keydown', handleEscape);
 
-  return (
-    <>
-      <style>
-        {`
-          @media (min-width: 769px) {
-            .desktop-nav-links { display: flex !important; }
-            .mobile-hamburger-btn { display: none !important; }
-            .mobile-dropdown-menu { display: none !important; }
-          }
+        return () => {
+            window.removeEventListener('keydown', handleEscape);
+        };
+    }, [menuOpen]);
 
-          @media (max-width: 768px) {
-            .desktop-nav-links { display: none !important; }
-            .mobile-hamburger-btn { display: flex !important; }
-          }
-        `}
-      </style>
+    const handleLogout = () => {
+        closeMenu();
 
-      <nav
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 1000,
-          backgroundColor: navBg,
-          borderBottom: `1px solid ${border}`,
-          fontFamily: "'Inter', sans-serif",
-          transition: 'background-color 0.3s',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '14px 24px',
-            maxWidth: '1200px',
-            margin: '0 auto',
-          }}
-        >
-          <Link
-            to="/"
-            onClick={closeMenu}
-            style={{
-              textDecoration: 'none',
-              color: textColor,
-              fontWeight: '800',
-              fontSize: '18px',
-            }}
-          >
-            RentEase
-          </Link>
+        if (onLogout) {
+            onLogout();
+        } else {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+    };
 
-          {token && (
-            <div
-              className="desktop-nav-links"
-              style={{ gap: '24px', alignItems: 'center' }}
-            >
-              <Link to="/" style={linkStyle}>Home</Link>
-              <Link to="/furniture" style={linkStyle}>Furniture</Link>
-              <Link to="/appliances" style={linkStyle}>Appliances</Link>
-              <Link
-                to="/my-bookings"
-                style={{ ...linkStyle, color: '#F2542D', fontWeight: '600' }}
-              >
-                My Bookings
-              </Link>
-            </div>
-          )}
+    const navLinkClass = ({ isActive }) =>
+        isActive ? 're-nav-link re-nav-link--active' : 're-nav-link';
 
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-            <button
-              onClick={onToggleTheme}
-              style={{
-                background: 'transparent',
-                border: `1px solid ${border}`,
-                borderRadius: '20px',
-                padding: '5px 10px',
-                color: textColor,
-                cursor: 'pointer',
-                fontSize: '12px',
-              }}
-              aria-label="Toggle dark mode"
-            >
-              {darkMode ? 'Light Mode' : 'Dark Mode'}
-            </button>
-
-            {token && (
-              <button
-                onClick={() => {
-                  closeMenu();
-                  onOpenAddModal();
-                }}
+    return (
+        <>
+            <header
+                className="re-header"
                 style={{
-                  backgroundColor: '#F2542D',
-                  color: '#FFF',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 12px',
-                  fontWeight: '600',
-                  fontSize: '12px',
-                  cursor: 'pointer',
+                    backgroundColor: bg,
+                    color: text,
+                    borderColor: border
                 }}
-              >
-                List
-              </button>
-            )}
-
-            {token && (
-              <button
-                className="desktop-nav-links"
-                onClick={handleLogoutClick}
-                style={{
-                  backgroundColor: 'transparent',
-                  color: textColor,
-                  border: `1px solid ${border}`,
-                  borderRadius: '6px',
-                  padding: '6px 12px',
-                  fontWeight: '500',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                }}
-              >
-                Logout
-              </button>
-            )}
-
-            {token && (
-              <button
-                className="mobile-hamburger-btn"
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                style={{
-                  background: 'transparent',
-                  border: `1px solid ${border}`,
-                  borderRadius: '6px',
-                  padding: '6px 10px',
-                  color: textColor,
-                  cursor: 'pointer',
-                  fontSize: '13px',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-                aria-label="Toggle menu"
-              >
-                {isMenuOpen ? 'Close' : 'Menu'}
-              </button>
-            )}
-
-            {!token && (
-              <button
-                onClick={() => navigate('/')}
-                style={{
-                  backgroundColor: '#F2542D',
-                  color: '#FFF',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '6px 12px',
-                  fontWeight: '600',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                }}
-              >
-                Login
-              </button>
-            )}
-          </div>
-        </div>
-
-        {token && isMenuOpen && (
-          <div
-            className="mobile-dropdown-menu"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-              padding: '16px 24px',
-              backgroundColor: navBg,
-              borderTop: `1px solid ${border}`,
-              boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-            }}
-          >
-            <Link to="/" onClick={closeMenu} style={linkStyle}>
-              Home
-            </Link>
-
-            <Link to="/furniture" onClick={closeMenu} style={linkStyle}>
-              Furniture
-            </Link>
-
-            <Link to="/appliances" onClick={closeMenu} style={linkStyle}>
-              Appliances
-            </Link>
-
-            <Link
-              to="/my-bookings"
-              onClick={closeMenu}
-              style={{ ...linkStyle, color: '#F2542D', fontWeight: '600' }}
             >
-              My Bookings
-            </Link>
+                {/* Brand */}
+                <Link
+                    to="/"
+                    className="re-brand"
+                    onClick={closeMenu}
+                >
+                    <div className="re-logo">R</div>
 
-            <hr style={{ border: `0.5px solid ${border}`, margin: '4px 0' }} />
+                    <span
+                        className="re-brand-name"
+                        style={{ color: text }}
+                    >
+                        RentEase
+                    </span>
+                </Link>
 
-            <button
-              onClick={handleLogoutClick}
-              style={{
-                backgroundColor: 'transparent',
-                color: '#F2542D',
-                border: 'none',
-                textAlign: 'left',
-                cursor: 'pointer',
-                fontSize: '15px',
-                fontWeight: '600',
-                padding: '6px 0',
-              }}
-            >
-              Logout
-            </button>
-          </div>
-        )}
-      </nav>
-    </>
-  );
+                {/* Mobile menu button */}
+                <button
+                    type="button"
+                    className={`re-burger${menuOpen ? ' re-burger--open' : ''}`}
+                    style={{ borderColor: border }}
+                    aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                    aria-expanded={menuOpen}
+                    aria-controls="re-menu"
+                    onClick={() => setMenuOpen((open) => !open)}
+                >
+                    <span />
+                    <span />
+                    <span />
+                </button>
+
+                {/* Navigation and actions */}
+                <div
+                    id="re-menu"
+                    className={`re-menu${menuOpen ? ' re-menu--open' : ''}`}
+                    style={{
+                        backgroundColor: bg,
+                        borderColor: border
+                    }}
+                >
+                    <nav className="re-nav">
+                        <NavLink
+                            to="/"
+                            end
+                            className={navLinkClass}
+                            onClick={closeMenu}
+                        >
+                            All Catalog
+                        </NavLink>
+
+                        <NavLink
+                            to="/furniture"
+                            className={navLinkClass}
+                            onClick={closeMenu}
+                        >
+                            Furniture
+                        </NavLink>
+
+                        <NavLink
+                            to="/appliances"
+                            className={navLinkClass}
+                            onClick={closeMenu}
+                        >
+                            Appliances
+                        </NavLink>
+
+                        {token && (
+                            <NavLink
+                                to="/my-bookings"
+                                className={navLinkClass}
+                                onClick={closeMenu}
+                            >
+                                My Bookings
+                            </NavLink>
+                        )}
+                    </nav>
+
+                    <div className="re-actions">
+                        {/* Theme toggle */}
+                        <button
+                            type="button"
+                            className="re-pill re-pill--theme"
+                            onClick={onToggleTheme}
+                            style={{
+                                borderColor: border,
+                                background: darkMode ? '#333333' : '#F0F0F0',
+                                color: text
+                            }}
+                        >
+                            {darkMode ? 'Light Mode' : 'Dark Mode'}
+                        </button>
+
+                        {token ? (
+                            <>
+                                {/* Add property */}
+                                <button
+                                    type="button"
+                                    className="re-btn-list"
+                                    onClick={() => {
+                                        closeMenu();
+                                        onOpenAddModal?.();
+                                    }}
+                                >
+                                    + List Product
+                                </button>
+
+                                {/* User greeting */}
+                                <span
+                                    className="re-hi"
+                                    style={{
+                                        color: darkMode ? '#AAAAAA' : '#666666'
+                                    }}
+                                >
+                                    Hi, <strong>{user?.name || 'User'}</strong>
+                                </span>
+
+                                {/* Logout */}
+                                <button
+                                    type="button"
+                                    className="re-pill"
+                                    onClick={handleLogout}
+                                    style={{
+                                        borderColor: border,
+                                        background: darkMode ? '#2A2A2A' : '#FAFAFA',
+                                        color: text
+                                    }}
+                                >
+                                    Logout
+                                </button>
+                            </>
+                        ) : (
+                            <span
+                                className="re-hi"
+                                style={{
+                                    color: darkMode ? '#AAAAAA' : '#777777'
+                                }}
+                            >
+                                Sign in to rent
+                            </span>
+                        )}
+                    </div>
+                </div>
+            </header>
+
+            {/* Mobile menu backdrop */}
+            {menuOpen && (
+                <div
+                    className="re-backdrop"
+                    onClick={closeMenu}
+                    aria-hidden="true"
+                />
+            )}
+        </>
+    );
 };
 
 export default Navbar;

@@ -2,23 +2,22 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import PropertyCard from "../components/PropertyCard";
 import ProductDetails from "../components/ProductDetails";
+import { matchesCategory, toProductList } from "../utils/category";
 
 const Furniture = ({ darkMode }) => {
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchFurniture = async () => {
       try {
-       const res = await api.get("/api/properties");
-
-        const filtered = res.data.filter(
-          (p) => p.category && ["furniture", "bed", "sofa", "table"].includes(p.category.toLowerCase().trim()),
-        );
-        setProducts(filtered);
+        const res = await api.get("/api/properties");
+        setProducts(toProductList(res.data).filter((p) => matchesCategory(p, "furniture")));
       } catch (err) {
         console.error(err);
+        setError("Could not load furniture. Please refresh and try again.");
       } finally {
         setLoading(false);
       }
@@ -32,51 +31,32 @@ const Furniture = ({ darkMode }) => {
 
   if (loading)
     return (
-      <div style={{ textAlign: "center", padding: "100px", color: textColor }}>
+      <div className="re-loading" style={{ color: textColor, backgroundColor: bg, flex: 1 }}>
         Loading Furniture Collection...
       </div>
     );
 
   return (
-    <div
-      style={{
-        padding: "40px",
-        backgroundColor: bg,
-        minHeight: "100vh",
-        fontFamily: "'Inter', sans-serif",
-      }}
-    >
-      <h1
-        style={{
-          fontSize: "32px",
-          fontWeight: "800",
-          color: textColor,
-          margin: "0 0 8px 0",
-        }}
-      >
-        Furniture Collection
-      </h1>
-      <p style={{ color: subTextColor, marginBottom: "30px" }}>
-        Showing {products.length} furniture products available for monthly
-        rental.
-      </p>
+    <div className="re-page" style={{ backgroundColor: bg }}>
+      <div className="re-container re-page-pad">
+        <h1 className="re-page-title" style={{ color: textColor }}>
+          Furniture Collection
+        </h1>
+        <p className="re-page-sub" style={{ color: subTextColor }}>
+          {error ||
+            `Showing ${products.length} furniture products available for monthly rental.`}
+        </p>
 
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "24px",
-          justifyContent: "flex-start",
-        }}
-      >
-        {products.map((p) => (
-          <PropertyCard
-            key={p._id}
-            property={p}
-            onSelectProduct={(p) => setSelectedProduct(p)}
-            darkMode={darkMode}
-          />
-        ))}
+        <div className="re-grid">
+          {products.map((p) => (
+            <PropertyCard
+              key={p._id}
+              property={p}
+              onSelectProduct={(item) => setSelectedProduct(item)}
+              darkMode={darkMode}
+            />
+          ))}
+        </div>
       </div>
       {selectedProduct && (
         <ProductDetails
