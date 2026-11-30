@@ -11,6 +11,7 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
   if (!product) return null;
 
   const basePrice = product.price || 500;
+
   const calculateMonthlyRent = (months) => {
     if (months === 3) return Math.round(basePrice * 1.2);
     if (months === 12) return Math.round(basePrice * 0.85);
@@ -26,9 +27,14 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
 
   const handleRent = async () => {
     setLoading(true);
+
     try {
       const token = localStorage.getItem("token");
-      if (!token) return alert("Please log in first.");
+
+      if (!token) {
+        alert("Please log in first.");
+        return;
+      }
 
       await api.post(
         "/api/bookings/book",
@@ -38,16 +44,24 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
           deliveryDate: new Date(),
           deliveryAddress: product.location || "User Home Address",
         },
-        { headers: { Authorization: `Bearer ${token}` } },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
       );
+
       onClose();
-      // Redirect straight to the My Bookings page after a successful booking
-      navigate("/my-bookings", { state: { justBooked: product.title } });
+
+      navigate("/my-bookings", {
+        state: { justBooked: product.title },
+      });
     } catch (err) {
       const reason =
         err.response?.data?.error ||
         err.response?.data?.msg ||
         err.response?.data?.message;
+
       alert(reason ? `Failed to rent item: ${reason}` : "Failed to rent item.");
     } finally {
       setLoading(false);
@@ -84,6 +98,7 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
           boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
         }}
       >
+        {/* Close Button */}
         <button
           onClick={onClose}
           style={{
@@ -110,6 +125,7 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
             gap: "30px",
           }}
         >
+          {/* Product Image */}
           <div>
             <img
               src={product.image || getPlaceholderImage(product)}
@@ -127,6 +143,7 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
             />
           </div>
 
+          {/* Product Information */}
           <div
             style={{
               display: "flex",
@@ -135,6 +152,7 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
             }}
           >
             <div>
+              {/* Category */}
               <span
                 style={{
                   fontSize: "12px",
@@ -147,6 +165,8 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
               >
                 {product.category?.toUpperCase() || "CATALOG"}
               </span>
+
+              {/* Title */}
               <h1
                 style={{
                   fontSize: "24px",
@@ -157,6 +177,8 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
               >
                 {product.title}
               </h1>
+
+              {/* Description */}
               <p
                 style={{
                   fontSize: "14px",
@@ -167,6 +189,7 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
                 {product.description}
               </p>
 
+              {/* Deposit and Location */}
               <div
                 style={{
                   margin: "20px 0",
@@ -187,11 +210,23 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
                   >
                     SECURITY DEPOSIT
                   </span>
-                  <strong style={{ fontSize: "16px", color: textColor }}>
+
+                  <strong
+                    style={{
+                      fontSize: "16px",
+                      color: textColor,
+                    }}
+                  >
                     INR {product.securityDeposit || 1000}
                   </strong>
                 </div>
-                <div style={{ borderLeft: `1px solid ${border}` }}></div>
+
+                <div
+                  style={{
+                    borderLeft: `1px solid ${border}`,
+                  }}
+                ></div>
+
                 <div>
                   <span
                     style={{
@@ -202,13 +237,21 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
                   >
                     LOCATION
                   </span>
-                  <strong style={{ fontSize: "16px", color: textColor }}>
+
+                  <strong
+                    style={{
+                      fontSize: "16px",
+                      color: textColor,
+                    }}
+                  >
                     {product.location || "Warehouse"}
                   </strong>
                 </div>
               </div>
 
+              {/* Rental Tenure Dropdown */}
               <label
+                htmlFor="rental-tenure"
                 style={{
                   fontSize: "13px",
                   fontWeight: "600",
@@ -217,78 +260,88 @@ const ProductDetails = ({ product, onClose, darkMode }) => {
                   marginBottom: "8px",
                 }}
               >
-                Select Rental Tenure Plan:
+                Select Tenure (Months):
               </label>
-              <div
-                style={{ display: "flex", gap: "10px", marginBottom: "20px" }}
-              >
-                {[
-                  { m: 3, label: "3 Months (+20%)" },
-                  { m: 6, label: "6 Months (Standard)" },
-                  { m: 12, label: "12 Months (15% Off)" },
-                ].map((item) => (
-                  <button
-                    key={item.m}
-                    onClick={() => setTenure(item.m)}
-                    style={{
-                      flex: 1,
-                      padding: "10px 6px",
-                      borderRadius: "8px",
-                      border:
-                        tenure === item.m
-                          ? "2px solid #F2542D"
-                          : `1px solid ${border}`,
-                      background:
-                        tenure === item.m
-                          ? "#F2542D"
-                          : darkMode
-                            ? "#2A2A2A"
-                            : "#FFF",
-                      color: tenure === item.m ? "#FFF" : textColor,
-                      fontWeight: "600",
-                      fontSize: "11px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+
+           
+<select
+  id="rental-tenure"
+  value={tenure}
+  onChange={(e) => setTenure(Number(e.target.value))}
+  style={{
+    width: "100%",
+    padding: "12px",
+    borderRadius: "10px",
+    border: `1px solid ${border}`,
+    backgroundColor: darkMode ? "#2A2A2A" : "#FFFFFF",
+    color: darkMode ? "#FFFFFF" : "#000000",
+    fontSize: "14px",
+    fontWeight: "600",
+    cursor: "pointer",
+    outline: "none",
+    colorScheme: darkMode ? "dark" : "light",
+  }}
+>
+  <option value={3}>3 Months (+20%)</option>
+  <option value={6}>6 Months (Standard)</option>
+  <option value={12}>12 Months (15% Off)</option>
+</select>
+
             </div>
 
+            {/* Monthly Rent and Confirm Button */}
             <div
               style={{
+                marginTop: "20px",
                 background: darkMode ? "#2A2A2A" : "#111111",
-                color: "#FFF",
+                color: "#FFFFFF",
                 padding: "16px 20px",
                 borderRadius: "16px",
                 display: "flex",
-                justify: "space-between",
+                justifyContent: "space-between",
                 alignItems: "center",
               }}
             >
               <div>
-                <span style={{ fontSize: "12px", color: "#AAA" }}>
-                  Monthly Rent ({tenure} Mo)
+                <span
+                  style={{
+                    fontSize: "12px",
+                    color: "#AAAAAA",
+                  }}
+                >
+                  Monthly Rent ({tenure} Months)
                 </span>
-                <div style={{ fontSize: "22px", fontWeight: "700" }}>
+
+                <div
+                  style={{
+                    fontSize: "22px",
+                    fontWeight: "700",
+                  }}
+                >
                   INR {currentMonthlyRent}{" "}
-                  <span style={{ fontSize: "12px", fontWeight: "400" }}>
+                  <span
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: "400",
+                    }}
+                  >
                     /mo
                   </span>
                 </div>
               </div>
+
               <button
                 onClick={handleRent}
                 disabled={loading}
                 style={{
                   background: "#F2542D",
-                  color: "#FFF",
+                  color: "#FFFFFF",
                   padding: "12px 24px",
                   borderRadius: "24px",
                   border: "none",
                   fontWeight: "700",
-                  cursor: "pointer",
+                  cursor: loading ? "not-allowed" : "pointer",
+                  opacity: loading ? 0.7 : 1,
                 }}
               >
                 {loading ? "Processing..." : "Confirm Rental"}

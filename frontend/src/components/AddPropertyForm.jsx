@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import api from "../services/api";
 
@@ -11,7 +12,7 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
   const [image, setImage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  if (isOpen === false) return null;
+  if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,6 +20,7 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
 
     try {
       const token = localStorage.getItem("token");
+
       await api.post(
         "/api/properties/add",
         {
@@ -30,10 +32,17 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
           location,
           image,
         },
-        { headers: { Authorization: `Bearer ${token}` } },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
       );
+
       alert("Product listed successfully in catalog.");
+
       setTitle("");
+      setCategory("furniture");
       setDescription("");
       setPrice("");
       setSecurityDeposit("");
@@ -42,7 +51,8 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
 
       if (onClose) onClose();
       if (onPropertyAdded) onPropertyAdded();
-      // eslint-disable-next-line no-unused-vars
+
+    // eslint-disable-next-line no-unused-vars
     } catch (err) {
       alert("Failed to add product. Please ensure you are logged in.");
     } finally {
@@ -55,6 +65,19 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
   const subTextColor = darkMode ? "#AAAAAA" : "#666666";
   const inputBg = darkMode ? "#2A2A2A" : "#FAFAFA";
   const border = darkMode ? "#333333" : "#EAEAEA";
+
+  const inputStyle = {
+    width: "100%",
+    padding: "10px 12px",
+    borderRadius: "8px",
+    border: `1px solid ${border}`,
+    background: inputBg,
+    color: textColor,
+    fontSize: "13px",
+    boxSizing: "border-box",
+    outline: "none",
+    colorScheme: darkMode ? "dark" : "light",
+  };
 
   return (
     <div
@@ -80,12 +103,15 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
           padding: "28px",
           width: "100%",
           maxWidth: "440px",
+          maxHeight: "90vh",
+          overflowY: "auto",
           boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
           border: `1px solid ${border}`,
           position: "relative",
         }}
       >
         <button
+          type="button"
           onClick={onClose}
           style={{
             position: "absolute",
@@ -105,10 +131,15 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
         </button>
 
         <h3
-          style={{ margin: "0 0 6px 0", fontSize: "18px", fontWeight: "700" }}
+          style={{
+            margin: "0 0 6px 0",
+            fontSize: "18px",
+            fontWeight: "700",
+          }}
         >
           List Product for Rent
         </h3>
+
         <p
           style={{
             margin: "0 0 16px 0",
@@ -121,38 +152,24 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
 
         <form
           onSubmit={handleSubmit}
-          style={{ display: "flex", flexDirection: "column", gap: "10px" }}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px",
+          }}
         >
           <input
             placeholder="Product Title (e.g. Queen Size Wooden Bed)"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
-            style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: "8px",
-              border: `1px solid ${border}`,
-              background: inputBg,
-              color: textColor,
-              fontSize: "13px",
-              boxSizing: "border-box",
-            }}
+            style={inputStyle}
           />
 
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: "8px",
-              border: `1px solid ${border}`,
-              background: inputBg,
-              color: textColor,
-              fontSize: "13px",
-              boxSizing: "border-box",
-            }}
+            style={inputStyle}
           >
             <option value="furniture">Furniture</option>
             <option value="appliance">Appliance</option>
@@ -168,28 +185,21 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
             <input
               placeholder="Monthly Rent (₹)"
               type="number"
+              min="1"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "10px",
-                borderRadius: "8px",
-                border: "1px solid #ddd",
-              }}
+              required
+              style={inputStyle}
             />
+
             <input
               placeholder="Deposit (₹)"
               type="number"
+              min="0"
               value={securityDeposit}
               onChange={(e) => setSecurityDeposit(e.target.value)}
               required
-              style={{
-                width: "100%",
-                padding: "8px",
-                borderRadius: "8px",
-                border: "1px solid #DDD",
-                fontSize: "13px",
-              }}
+              style={inputStyle}
             />
           </div>
 
@@ -198,32 +208,14 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             required
-            style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: "8px",
-              border: `1px solid ${border}`,
-              background: inputBg,
-              color: textColor,
-              fontSize: "13px",
-              boxSizing: "border-box",
-            }}
+            style={inputStyle}
           />
 
           <input
             placeholder="Image URL (Unsplash Link)"
             value={image}
             onChange={(e) => setImage(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: "8px",
-              border: `1px solid ${border}`,
-              background: inputBg,
-              color: textColor,
-              fontSize: "13px",
-              boxSizing: "border-box",
-            }}
+            style={inputStyle}
           />
 
           <textarea
@@ -232,16 +224,9 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
             onChange={(e) => setDescription(e.target.value)}
             required
             style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: "8px",
-              border: `1px solid ${border}`,
-              background: inputBg,
-              color: textColor,
-              fontSize: "13px",
+              ...inputStyle,
               height: "60px",
               resize: "none",
-              boxSizing: "border-box",
             }}
           />
 
@@ -252,13 +237,14 @@ const AddPropertyForm = ({ isOpen, onClose, onPropertyAdded, darkMode }) => {
               width: "100%",
               padding: "12px",
               background: "#F2542D",
-              color: "white",
+              color: "#FFFFFF",
               border: "none",
               borderRadius: "8px",
               fontWeight: "600",
               fontSize: "14px",
-              cursor: "pointer",
+              cursor: loading ? "not-allowed" : "pointer",
               marginTop: "6px",
+              opacity: loading ? 0.7 : 1,
             }}
           >
             {loading ? "Publishing..." : "Publish Product"}

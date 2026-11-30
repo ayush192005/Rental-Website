@@ -240,7 +240,7 @@ const MyBookings = ({ darkMode = false }) => {
                             color: subTextColor,
                           }}
                         >
-                          📍 {p.location || "N/A"}
+                           {p.location || "N/A"}
                         </p>
                       </div>
                       <span
